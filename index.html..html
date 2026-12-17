@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aral ng Pag-asa | Blending Board</title>
+<style>
+:root{--blue:#246b9b;--navy:#174765;--sky:#eaf6ff;--yellow:#ffd76a;--green:#28784b;--ink:#203447}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,Arial,sans-serif;background:linear-gradient(135deg,#eaf6ff,#fff8df);color:var(--ink)}
+header{text-align:center;padding:22px 14px 14px;background:#fff;border-bottom:4px solid var(--yellow)}
+header h1{margin:0;color:var(--navy);font-size:clamp(25px,5vw,42px);letter-spacing:1px}header p{margin:5px 0 0;color:#547187;font-weight:700;letter-spacing:2px}
+main{max-width:980px;margin:20px auto;padding:0 14px 32px}.tabs{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:16px}
+button{border:0;border-radius:12px;padding:12px 17px;font-weight:750;font-size:15px;cursor:pointer;background:var(--blue);color:white;box-shadow:0 3px 0 #174765}
+button:hover{filter:brightness(1.07)}button:disabled{opacity:.45;cursor:not-allowed}.tabs button{background:#fff;color:var(--navy);border:2px solid #c7dfed;box-shadow:none}.tabs button.active{background:var(--blue);color:#fff;border-color:var(--blue)}
+.panel{background:#fff;border:2px solid #d5e8f3;border-radius:22px;padding:clamp(16px,4vw,30px);box-shadow:0 8px 24px #17476512}
+h2{text-align:center;color:var(--navy);margin:0 0 8px}.muted{text-align:center;color:#647d8d;margin:0 0 20px}
+.word-progress{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:15px 0}.dot{width:34px;height:34px;border-radius:10px;background:#e9f1f6;color:#36566b;display:grid;place-items:center;font-weight:800}.dot.current{background:var(--yellow);color:#674b00}
+.letters{display:flex;justify-content:center;gap:12px;margin:22px 0}.letter{width:min(24vw,120px);height:min(24vw,120px);max-height:120px;border-radius:20px;background:#fff0bd;border:3px solid #f3c84f;display:grid;place-items:center;font-size:clamp(38px,8vw,68px);font-weight:900;color:#76530b;box-shadow:0 5px 0 #e4b83e}
+.blend{font-size:clamp(32px,7vw,54px);font-weight:900;text-align:center;color:var(--green);letter-spacing:7px;margin:12px}
+.meaning{text-align:center;font-size:17px;margin:10px 0 20px}.actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}.secondary{background:#eaf3f8;color:var(--navy);box-shadow:none;border:1px solid #c8dfec}
+.feedback{text-align:center;font-weight:800;min-height:28px;margin:14px 0}.choices{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px auto;max-width:560px}.choices button{background:#f0f7fb;color:var(--navy);border:2px solid #c9e0ed;box-shadow:none;font-size:22px}.choices button.selected{background:#ffefb9;border-color:#e6bd45}
+input{font:inherit;border:2px solid #c8dfec;border-radius:12px;padding:12px;width:100%;max-width:260px;text-align:center;font-size:22px;text-transform:uppercase}
+.trace-area{display:grid;place-items:center;margin:18px auto;max-width:500px}.trace-letter{font-size:100px;font-weight:900;color:#d9e7ee;letter-spacing:10px;user-select:none}
+canvas{width:100%;max-width:500px;height:210px;border:2px dashed #9dbdce;border-radius:16px;background:#fbfdff;touch-action:none}
+.small{text-align:center;color:#647d8d;font-size:13px;margin-top:12px}
+footer{text-align:center;color:#6b8290;font-size:12px;padding:14px}
+@media(max-width:520px){.panel{padding:16px}.choices{grid-template-columns:1fr}.choices button{padding:10px}.letters{gap:7px}}
+</style>
+</head>
+<body>
+<header><h1>ARAL NG PAG-ASA</h1><p>BLENDING BOARD • LEARN • BLEND • READ</p></header>
+<main>
+<nav class="tabs">
+<button class="active" data-tab="blend">Blend Words</button>
+<button data-tab="trace">Trace Letters</button>
+<button data-tab="practice">Word Practice</button>
+</nav>
+<section class="panel" id="blend">
+<h2>Let's blend the sounds!</h2><p class="muted">Say each letter sound, then combine the sounds to read the word.</p>
+<div class="word-progress" id="progress"></div>
+<div class="letters" id="letters"></div>
+<div class="actions"><button id="showWord">Reveal blended word</button><button class="secondary" id="speak">🔊 Hear the word</button></div>
+<div id="blendResult" class="blend" aria-live="polite"></div><div id="meaning" class="meaning"></div>
+<div class="actions"><button class="secondary" id="prev">← Previous</button><button id="next">Next word →</button></div>
+</section>
+<section class="panel" id="trace" hidden>
+<h2>Trace the letters</h2><p class="muted">Follow the guide and write the letter with your finger or mouse.</p>
+<div class="actions"><button class="secondary tracePick" data-letter="A">A</button><button class="secondary tracePick" data-letter="B">B</button><button class="secondary tracePick" data-letter="C">C</button><button class="secondary tracePick" data-letter="D">D</button><button class="secondary tracePick" data-letter="M">M</button><button class="secondary tracePick" data-letter="S">S</button></div>
+<div class="trace-area"><div class="trace-letter" id="traceGuide">A</div><canvas id="canvas" width="1000" height="420"></canvas></div>
+<div class="actions"><button class="secondary" id="clearCanvas">Clear</button><button id="traceSpeak">🔊 Say letter</button></div>
+</section>
+<section class="panel" id="practice" hidden>
+<h2>Choose the correct word</h2><p class="muted">Look at the letters. Blend the sounds and choose the word.</p>
+<div class="blend" id="questionLetters"></div><div class="choices" id="choices"></div><div class="feedback" id="feedback" aria-live="polite"></div>
+<div class="actions"><button id="newQuestion">New question</button></div>
+</section>
+</main>
+<footer>Aral ng Pag-asa • Interactive literacy activity</footer>
+<script>
+const words=[
+ {w:"CAT",m:"A pet that says meow."},{w:"MAT",m:"A small floor covering."},
+ {w:"SUN",m:"The star that gives us daylight."},{w:"DOG",m:"A friendly animal that barks."},
+ {w:"PEN",m:"A tool used for writing."},{w:"HEN",m:"A female chicken."},
+ {w:"MAP",m:"A drawing that helps us find places."},{w:"BAT",m:"An animal that flies at night."},
+ {w:"TOP",m:"A toy that spins."},{w:"CUP",m:"A container used for drinking."}
+];
+let index=0,revealed=false,question=null;
+const $=id=>document.getElementById(id);
+function renderWord(){
+ const item=words[index];$("progress").innerHTML=words.map((x,i)=>`<div class="dot ${i===index?'current':''}">${i+1}</div>`).join("");
+ $("letters").innerHTML=[...item.w].map((l,i)=>`<div class="letter" aria-label="Letter ${l}">${l}</div>`).join("");
+ $("blendResult").textContent=revealed?item.w:"";$("meaning").textContent=revealed?item.m:"";
+ $("showWord").textContent=revealed?"Word revealed ✓":"Reveal blended word";
+ $("prev").disabled=index===0;$("next").disabled=index===words.length-1;
+}
+$("showWord").onclick=()=>{revealed=true;renderWord()};
+$("speak").onclick=()=>speak(words[index].w.toLowerCase());
+$("prev").onclick=()=>{if(index>0){index--;revealed=false;renderWord()}};
+$("next").onclick=()=>{if(index<words.length-1){index++;revealed=false;renderWord()}};
+function speak(t){if("speechSynthesis"in window){speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(t);u.lang="en-US";u.rate=.75;speechSynthesis.speak(u)}else alert("Audio pronunciation is not supported in this browser.")}
+// tabs
+document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{
+ document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("active",x===b));
+ ["blend","trace","practice"].forEach(id=>$(id).hidden=id!==b.dataset.tab);
+ if(b.dataset.tab==="practice")newQuestion();
+});
+// tracing canvas
+let currentLetter="A",drawing=false;const canvas=$("canvas"),ctx=canvas.getContext("2d");
+function guide(){ $("traceGuide").textContent=currentLetter;ctx.clearRect(0,0,canvas.width,canvas.height);ctx.fillStyle="#e2edf2";ctx.font="bold 270px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(currentLetter,500,210);}
+document.querySelectorAll(".tracePick").forEach(b=>b.onclick=()=>{currentLetter=b.dataset.letter;guide()});
+function pos(e){let r=canvas.getBoundingClientRect();return {x:(e.clientX-r.left)*canvas.width/r.width,y:(e.clientY-r.top)*canvas.height/r.height}}
+canvas.addEventListener("pointerdown",e=>{drawing=true;canvas.setPointerCapture(e.pointerId);let p=pos(e);ctx.beginPath();ctx.moveTo(p.x,p.y)});
+canvas.addEventListener("pointermove",e=>{if(!drawing)return;let p=pos(e);ctx.lineWidth=16;ctx.lineCap="round";ctx.lineJoin="round";ctx.strokeStyle="#246b9b";ctx.lineTo(p.x,p.y);ctx.stroke()});
+["pointerup","pointercancel","pointerleave"].forEach(ev=>canvas.addEventListener(ev,()=>drawing=false));
+$("clearCanvas").onclick=guide;$("traceSpeak").onclick=()=>speak(currentLetter);
+function newQuestion(){
+ question=words[Math.floor(Math.random()*words.length)];$("questionLetters").textContent=[...question.w].join(" - ");
+ let opts=[question.w];while(opts.length<3){let w=words[Math.floor(Math.random()*words.length)].w;if(!opts.includes(w))opts.push(w)}
+ opts.sort(()=>Math.random()-.5);$("choices").innerHTML=opts.map(w=>`<button>${w}</button>`).join("");$("feedback").textContent="";
+ [...$("choices").children].forEach(b=>b.onclick=()=>{$("feedback").textContent=b.textContent===question.w?"✓ Correct! Excellent work!":"Try again. Say each sound slowly."; $("feedback").style.color=b.textContent===question.w?"#28784b":"#a44b36";});
+}
+$("newQuestion").onclick=newQuestion;
+renderWord();guide();newQuestion();
+</script>
+</body></html>
